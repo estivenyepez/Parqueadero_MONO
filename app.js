@@ -34,3 +34,45 @@ const calcularPorcentajeOcupacion = (ocupados, capacidad) => {
   return Number(((ocupados / capacidad) * 100).toFixed(1));
 };
 
+async function validarAcceso() {
+  let intentosRealizados = 0;
+  let accesoConcedido = false;
+
+  console.log("\n=== CONTROL DE PARQUEADERO - INICIO DE SESIÓN ===");
+
+  while (intentosRealizados < MAX_INTENTOS_ACCESO && !accesoConcedido) {
+    const usuarioIngresado = (await rl.question("\nUsuario del sistema: ")).trim();
+    const claveIngresada = (await rl.question("Contraseña: ")).trim();
+
+intentosRealizados++;
+
+const credencialesValidas =
+      usuarioIngresado === USUARIO_SISTEMA && claveIngresada === CLAVE_SISTEMA;
+
+    if (credencialesValidas) {
+      accesoConcedido = true;
+      console.log(`\nAcceso concedido. Bienvenido, ${USUARIO_SISTEMA}.`);
+    } else {
+      const intentosRestantes = MAX_INTENTOS_ACCESO - intentosRealizados;
+
+      if (usuarioIngresado === "" || claveIngresada === "") {
+        console.log("Aviso: No puedes dejar el usuario o la contraseña vacíos.");
+      } else {
+        console.log("Credenciales incorrectas para el control del parqueadero.");
+      }
+
+      if (intentosRestantes > 0) {
+        console.log(`Te quedan ${intentosRestantes} intento(s) disponible(s).`);
+      }
+    }
+  }
+
+  if (!accesoConcedido) {
+    console.log(
+      `\nAcceso bloqueado: se agotaron los ${MAX_INTENTOS_ACCESO} intentos permitidos.`
+    );
+    return false;
+  }
+
+  return true;
+}
