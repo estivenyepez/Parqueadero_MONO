@@ -76,3 +76,121 @@ const credencialesValidas =
 
   return true;
 }
+
+async function ejecutarOperaciones() {
+  let continuarEnMenu = true;
+
+  while (continuarEnMenu) {
+    const cuposLibres = calcularCuposDisponibles(
+      CAPACIDAD_TOTAL_CUPOS,
+      cuposOcupados
+    );
+    const porcentajeOcupacion = calcularPorcentajeOcupacion(
+      cuposOcupados,
+      CAPACIDAD_TOTAL_CUPOS
+    );
+
+    console.log("\n==========================================");
+    console.log("       MENÚ OPERATIVO - PARQUEADERO");
+    console.log("==========================================");
+    console.log(
+      `Cupos libres: ${cuposLibres}/${CAPACIDAD_TOTAL_CUPOS} (${porcentajeOcupacion}% ocupado)`
+    );
+    console.log("1. Registrar entrada de vehículo");
+    console.log("2. Registrar salida y cobrar");
+    console.log("3. Consultar cupos disponibles");
+    console.log("4. Ver recaudo del día");
+    console.log("5. Salir del sistema");
+
+    const opcionTexto = (await rl.question("\nSeleccione una opción (1-5): ")).trim();
+    const opcionNumero = Number(opcionTexto);
+
+    switch (opcionNumero) {
+      case 1: {
+        const libresActuales = calcularCuposDisponibles(
+          CAPACIDAD_TOTAL_CUPOS,
+          cuposOcupados
+        );
+
+        if (libresActuales === 0) {
+          console.log(
+            "No hay cupos disponibles. El parqueadero está a máxima capacidad."
+          );
+          break;
+        }
+
+        const placa = (await rl.question("Ingrese la placa del vehículo: "))
+          .trim()
+          .toUpperCase();
+
+        if (placa === "") {
+          console.log("Error: La placa no puede estar vacía.");
+          break;
+        }
+
+        cuposOcupados++;
+        vehiculosActivos.push({ placa, registrada: true });
+        console.log(
+          `Entrada registrada para el vehículo [${placa}]. Cupos ocupados ahora: ${cuposOcupados}.` ); break; }  
+          case 2: { if (cuposOcupados <= 0) { console.log("No hay vehículos ocupando cupos en este momento."); break; } 
+          
+          const placaSalida = ( await rl.question("Ingrese la placa del vehículo que sale: ") ) .trim() .toUpperCase();  
+          const horasTexto = ( await rl.question("Ingrese las horas de permanencia (ej. 2 o 2.5): ") ) .trim() .replace(",", "."); 
+          const horasPermanencia = Number(horasTexto); 
+           if (Number.isNaN(horasPermanencia) || horasPermanencia <= 0) { 
+        console.log( "Error: Ingrese un número válido de horas mayor que 0." ); break; } 
+          const valorCobro = calcularCobroEstadia( horasPermanencia, TARIFA_POR_HORA, RECARGO_FRACCION_HORA ); 
+           cuposOcupados--; recaudoDia += valorCobro;
+        console.log(`Tiempo estacionado: ${horasPermanencia} h`); console.log(`Total a cobrar: $${valorCobro.toLocaleString("es-CO")}`);
+        console.log(
+          `Cupos disponibles ahora: ${calcularCuposDisponibles(
+            CAPACIDAD_TOTAL_CUPOS,
+            cuposOcupados
+          )}`
+        );
+        break;
+      }
+
+      case 3: {
+        const libres = calcularCuposDisponibles(
+          CAPACIDAD_TOTAL_CUPOS,
+          cuposOcupados
+        );
+        const ocupacion = calcularPorcentajeOcupacion(
+          cuposOcupados,
+          CAPACIDAD_TOTAL_CUPOS
+        );
+        console.log("\n--- ESTADO DE CUPOS ---");
+        console.log(`Capacidad total: ${CAPACIDAD_TOTAL_CUPOS}`);
+        console.log(`Cupos ocupados: ${cuposOcupados}`);
+        console.log(`Cupos disponibles: ${libres}`);
+        console.log(`Porcentaje de ocupación: ${ocupacion}\%`); break; }  case 4: { 
+        console.log("\n--- RECAUDO DEL DÍA ---"); 
+        console.log( `Total recaudado hasta el momento: $${recaudoDia.toLocaleString("es-CO")}`
+        );
+        console.log(`Vehículos en patio registrados hoy: ${vehiculosActivos.length}`); break; }  
+        case 5: { continuarEnMenu = false; 
+        console.log("\nCerrando sesión del control de parqueadero. ¡Hasta pronto!"); 
+        break; }  
+        
+        default: { 
+        console.log( `Opción no válida ("${opcionTexto}"). Por favor elija un número entre 1 y 5.`
+        );
+        break;
+      }
+    }
+  }
+}
+
+async function iniciarSistemaParqueadero() {
+  try {
+    const autorizado = await validarAcceso();
+    if (autorizado) {
+      await ejecutarOperaciones();
+    }
+  } finally {
+    rl.close();
+  }
+}
+
+iniciarSistemaParqueadero();
